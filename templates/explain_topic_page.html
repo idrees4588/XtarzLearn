@@ -1,9 +1,331 @@
 {% extends 'base.html' %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='explain_topic.css') }}">{% endblock %}
+
+{% block title %}Explain Topic - XtarzLearn{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="explain-topic-section">
-        {% include 'sections/explain_topic.html' %}
+<div class="container mt-5">
+    <div class="row jusXtarzLearn-center">
+        <div class="col-lg-8">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h2 class="mb-0 text-white fw-bold">
+                        <i class="fas fa-lightbulb me-3"></i>
+                        Topic Explanation
+                    </h2>
+                    <p class="mt-3 mb-0 text-white opacity-90">
+                        Get clear, detailed explanations of complex topics
+                    </p>
+                </div>
+                <div class="card-body p-5">
+                    <form id="explainForm">
+                        <!-- Topic Input -->
+                        <div class="mb-4">
+                            <label for="topic" class="form-label-modern">
+                                <i class="fas fa-graduation-cap"></i>
+                                Topic *
+                            </label>
+                            <input type="text" class="form-control form-control-modern form-control-lg" 
+                                   id="topic" name="topic" placeholder="Enter the topic you want explained..." required>
+                        </div>
+
+                        <!-- Difficulty Level -->
+                        <div class="mb-4">
+                            <label for="difficultyLevel" class="form-label-modern">
+                                <i class="fas fa-signal"></i>
+                                Difficulty Level
+                            </label>
+                            <select class="form-control form-control-modern form-select-lg" id="difficultyLevel" name="difficulty_level">
+                                <option value="beginner" selected>Beginner - Simple explanations with basic concepts</option>
+                                <option value="intermediate">Intermediate - Moderate detail with some technical terms</option>
+                                <option value="advanced">Advanced - Comprehensive with technical depth</option>
+                            </select>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-modern btn-lg py-3" id="explainBtn">
+                                <i class="fas fa-magic me-2"></i>
+                                Explain This Topic
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-card" style="display: none;">
+                <div class="results-header">
+                    <h4 class="mb-0 text-white">
+                        <i class="fas fa-check-circle me-2"></i>
+                        Topic Explanation Generated Successfully
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <div id="explanationResults"></div>
+                    <div class="mt-4 d-flex gap-3">
+                        <button class="btn btn-outline-light" onclick="downloadExplanation()">
+                            <i class="fas fa-download me-2"></i>Download Explanation
+                        </button>
+                        <button class="btn btn-outline-light" onclick="copyExplanation()">
+                            <i class="fas fa-copy me-2"></i>Copy to Clipboard
+                        </button>
+                        <button class="btn btn-outline-light" onclick="printExplanation()">
+                            <i class="fas fa-print me-2"></i>Print Explanation
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Section -->
+            <div id="loadingSection" class="text-center mt-4" style="display: none;">
+                <div class="loading-spinner mx-auto mb-3"></div>
+                <p class="text-light">Generating your topic explanation... Please wait.</p>
+            </div>
+
+            <!-- Error Section -->
+            <div id="errorSection" class="alert alert-danger mt-4 modern-card" style="display: none; background: rgba(220, 53, 69, 0.1); border-color: #dc3545;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="errorMessage"></span>
+            </div>
+        </div>
     </div>
 </div>
+
+<script>
+document.getElementById('explainForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const explainBtn = document.getElementById('explainBtn');
+    const loadingSection = document.getElementById('loadingSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const errorSection = document.getElementById('errorSection');
+    
+    // Get form data
+    const topic = document.getElementById('topic').value.trim();
+    const difficultyLevel = document.getElementById('difficultyLevel').value;
+    
+    if (!topic) {
+        showToast('Please enter a topic to explain', 'error');
+        return;
+    }
+    
+    // Hide previous results and errors
+    resultsSection.style.display = 'none';
+    errorSection.style.display = 'none';
+    
+    // Show loading
+    loadingSection.style.display = 'block';
+    explainBtn.disabled = true;
+    explainBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Explaining...';
+    
+    try {
+        const requestData = {
+            topic: topic,
+            difficulty_level: difficultyLevel
+        };
+        
+        console.log('Sending request to /explain_topic:', requestData);
+        
+        const response = await fetch('/explain_topic', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+        });
+        
+        console.log('Response status:', response.status);
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('Response error:', errorText);
+            throw new Error(`Server error: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('Response data:', data);
+        
+        if (data.explanation) {
+            // Simple formatting - just display the explanation
+            const formattedExplanation = formatExplanation(data.explanation, topic, difficultyLevel);
+            document.getElementById('explanationResults').innerHTML = formattedExplanation;
+            resultsSection.style.display = 'block';
+            showToast('Topic explanation generated successfully!', 'success');
+            
+            // Scroll to results
+            setTimeout(() => {
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        } else {
+            throw new Error(data.error || 'No explanation received from server');
+        }
+    } catch (error) {
+        console.error('Error in explain_topic:', error);
+        document.getElementById('errorMessage').textContent = 'Error: ' + error.message;
+        errorSection.style.display = 'block';
+        showToast('Error generating topic explanation', 'error');
+    } finally {
+        loadingSection.style.display = 'none';
+        explainBtn.disabled = false;
+        explainBtn.innerHTML = '<i class="fas fa-magic me-2"></i>Explain This Topic';
+    }
+});
+
+function formatExplanation(explanation, topic, difficultyLevel) {
+    if (!explanation) return '<p>No explanation available</p>';
+    
+    // Simple header
+    let formatted = `
+        <div class="explanation-header mb-4">
+            <h3 class="text-primary-light">${topic} - Explanation</h3>
+            <p class="text-muted mb-0">Difficulty Level: ${difficultyLevel.charAt(0).toUpperCase() + difficultyLevel.slice(1)}</p>
+        </div>
+        <div class="content-area explanation-content">
+    `;
+    
+    // Simple text formatting
+    let content = explanation;
+    
+    // Basic formatting
+    content = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    content = content.replace(/\n\n/g, '</p><p>');
+    content = content.replace(/\n/g, '<br>');
+    
+    // Wrap in paragraph if not already formatted
+    if (!content.includes('<p>')) {
+        content = '<p>' + content + '</p>';
+    }
+    
+    formatted += content + '</div>';
+    return formatted;
+}
+
+function downloadExplanation() {
+    const content = document.querySelector('.explanation-content').innerText;
+    const topic = document.querySelector('.explanation-header h3').innerText;
+    
+    const element = document.createElement('a');
+    const file = new Blob([content], {type: 'text/plain'});
+    element.href = URL.createObjectURL(file);
+    element.download = topic.replace(/[^a-zA-Z0-9]/g, '_') + '.txt';
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+    
+    showToast('Topic explanation downloaded successfully!', 'success');
+}
+
+function copyExplanation() {
+    const content = document.querySelector('.explanation-content').innerText;
+    navigator.clipboard.writeText(content).then(() => {
+        showToast('Topic explanation copied to clipboard!', 'success');
+    }).catch(() => {
+        showToast('Failed to copy to clipboard', 'error');
+    });
+}
+
+function printExplanation() {
+    const content = document.getElementById('explanationResults').innerHTML;
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Topic Explanation</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
+                h3 { color: #00ac85; }
+                strong { color: #32d74b; }
+                p { margin-bottom: 10px; }
+            </style>
+        </head>
+        <body>${content}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `position-fixed top-0 end-0 m-3 p-3 rounded ${type === 'error' ? 'bg-danger' : 'bg-success'} text-white`;
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check'} me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        if (document.body.contains(toast)) {
+            document.body.removeChild(toast);
+        }
+    }, 3000);
+}
+</script>
+
+<style>
+.explanation-header {
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 1rem;
+}
+
+.text-primary-light {
+    color: var(--primary-light) !important;
+}
+
+.explanation-content {
+    color: var(--text-light);
+    line-height: 1.8;
+}
+
+.explanation-content p {
+    margin-bottom: 1rem;
+    text-align: justify;
+}
+
+.explanation-content strong {
+    color: var(--accent-green);
+    font-weight: 600;
+}
+
+.btn-outline-light {
+    border-color: var(--border-color);
+    color: var(--text-light);
+    background: transparent;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-light:hover {
+    background: var(--primary-teal);
+    border-color: var(--primary-teal);
+    color: white;
+    transform: translateY(-2px);
+}
+
+.form-control-modern:focus {
+    box-shadow: 0 0 0 0.2rem rgba(0, 172, 133, 0.25);
+    border-color: var(--primary-teal);
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border-color);
+    border-top: 4px solid var(--primary-teal);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+    .d-flex.gap-3 {
+        flex-direction: column;
+        gap: 0.5rem !important;
+    }
+    
+    .btn-outline-light {
+        width: 100%;
+    }
+}
+</style>
 {% endblock %}

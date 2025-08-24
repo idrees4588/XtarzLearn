@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Login - XtarzLearn{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row jusXtarzLearn-center">
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h2 class="mb-0 text-white fw-bold">
+                        <i class="fas fa-sign-in-alt me-3"></i>
+                        Login
+                    </h2>
+                    <p class="mt-3 mb-0 text-white opacity-90">
+                        Access your XtarzLearn account
+                    </p>
+                </div>
+                <div class="card-body p-5">
+                    <form id="loginForm" action="{{ url_for('login') }}" method="POST">
+                        <!-- Username -->
+                        <div class="mb-4">
+                            <label for="username" class="form-label-modern">
+                                <i class="fas fa-user"></i>
+                                Username *
+                            </label>
+                            <input type="text" class="form-control form-control-modern form-control-lg" 
+                                   id="username" name="username" required>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-4">
+                            <label for="password" class="form-label-modern">
+                                <i class="fas fa-lock"></i>
+                                Password *
+                            </label>
+                            <input type="password" class="form-control form-control-modern form-control-lg" 
+                                   id="password" name="password" required>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-modern btn-lg py-3">
+                                <i class="fas fa-sign-in-alt me-2"></i>
+                                Login
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <p class="text-light mb-0">Don't have an account? 
+                            <a href="{{ url_for('register') }}" class="text-teal">Register here</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Message Section -->
+<div id="errorToast" class="toast-notification error" style="display: none; position: fixed; top: 20px; right: 20px;">
+    <i class="fas fa-exclamation-circle me-2"></i>
+    <span id="errorMessage"></span>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn.innerHTML;
+
+    // Show loading state
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Logging in...';
+
+    try {
+        const response = await fetch(this.action, {
+            method: 'POST',
+            body: new URLSearchParams(formData),
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            }
+        });
+
+        if (response.redirected) {
+            window.location.href = response.url; // Redirect to dashboard/index
+        } else {
+            const data = await response.json();
+            showError(data.error || 'Invalid username or password');
+        }
+    } catch (error) {
+        showError('Network error. Please try again.');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+    }
+});
+
+function showError(message) {
+    const toast = document.getElementById('errorToast');
+    document.getElementById('errorMessage').textContent = message;
+    toast.style.display = 'block';
+    setTimeout(() => toast.style.display = 'none', 5000);
+}
+</script>
+{% endblock %}

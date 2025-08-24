@@ -1,0 +1,270 @@
+from flask import Flask, render_template, request, jsonify
+from study_assistant import StudyAssistant
+import traceback
+import os
+from dotenv import load_dotenv
+from werkzeug.utils import secure_filename
+import io
+import google.generativeai as genai
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+import PyPDF2
+import docx
+
+# Load environment variables
+load_dotenv()
+
+app = Flask(__name__)
+
+# Configure upload settings
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'txt', 'pdf', 'docx', 'doc'}
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
+# Create upload directory if it doesn't exist
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def extract_text_from_pdf(pdf_file):
+    """Extract text content from uploaded PDF file"""
+    try:
+        pdf_reader = PyPDF2.PdfReader(pdf_file)
+        text = ""
+        for page in pdf_reader.pages:
+            text += page.extract_text() + "\n"
+        return text
+    except Exception as e:
+        raise Exception(f"Error reading PDF: {str(e)}")
+
+def extract_text_from_doc(doc_file_path):
+    """Extract text content from a DOCX or DOC file"""
+    try:
+        if doc_file_path.lower().endswith('.docx'):
+            doc_obj = docx.Document(doc_file_path)
+            return '\n'.join([p.text for p in doc_obj.paragraphs])
+        elif doc_file_path.lower().endswith('.doc'):
+            return "[.doc file detected. Please convert to .docx for better extraction support.]"
+        else:
+            return ""
+    except Exception as e:
+        return f"Error reading {doc_file_path}: {str(e)}"
+
+def enforce_word_count(text, word_count):
+    """Enforce strict word count on text"""
+    words = text.split()
+    wc = int(word_count) if word_count and str(word_count).isdigit() else None
+    if wc:
+        if len(words) > wc:
+            return ' '.join(words[:wc])
+        elif len(words) < wc:
+            return text + ' ' + ' '.join(['[extra]' for _ in range(wc - len(words))])
+    return text
+
+def generate_pdf(content, filename="output.pdf"):
+    """Generate a PDF file from content"""
+    try:
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=letter,
+            rightMargin=72,
+            leftMargin=72,
+            topMargin=72,
+            bottomMargin=18
+        )
+        
+        styles = getSampleStyleSheet()
+        story = []
+        
+        for para in content.split('\n\n'):
+            if para.strip():
+                story.append(Paragraph(para.strip(), styles['Normal']))
+                story.append(Spacer(1, 12))
+        
+        doc.build(story)
+        buffer.seek(0)
+        return buffer
+    except Exception as e:
+        raise Exception(f"Error generating PDF: {str(e)}")
+
+# Initialize Study Assistant
+try:
+    assistant = StudyAssistant()
+    print("✅ Study Assistant initialized successfully!")
+except Exception as e:
+    print(f"❌ Error initializing Study Assistant: {str(e)}")
+    assistant = None
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/study-guide')
+def study_guide_page():
+    return render_template('study_guide_page.html')
+
+@app.route('/practice-questions')
+def practice_questions_page():
+    return render_template('practice_questions_page.html')
+
+@app.route('/explain-topic')
+def explain_topic_page():
+    return render_template('explain_topic_page.html')
+
+@app.route('/summarize')
+def summarize_page():
+    return render_template('summarize_page.html')
+
+@app.route('/assignment-input')
+def assignment_input_page():
+    return render_template('assignment_input_page.html')
+
+@app.route('/submit_assignment', methods=['POST'])
+def submit_assignment():
+    response = {
+        'success': False,
+        'error': None,
+        'debug': {}
+    }
+
+    try:
+        # Get form data
+        form_data = {
+            'assignment_name': request.form.get('assignment_name', '').strip(),
+            'details': request.form.get('details', '').strip(),
+            'output_format': request.form.get('output_format', 'Report'),
+            'word_count': request.form.get('word_count', '').strip(),
+            'student_name': request.form.get('student_name', '').strip(),
+            'university': request.form.get('university', '').strip(),
+            'semester': request.form.get('semester', '').strip(),
+            'submission_date': request.form.get('submission_date', '').strip()
+        }
+        
+        # Validate required fields
+        if not form_data['assignment_name'] or not form_data['details']:
+            response['error'] = 'Assignment name and details are required'
+            return jsonify(response), 400
+
+        # Process file uploads
+        reference_content = ""
+        uploaded_files = []
+        if 'reference_files' in request.files:
+            files = request.files.getlist('reference_files')
+            for file in files:
+                if file and file.filename != '' and allowed_file(file.filename):
+                    try:
+                        filename = secure_filename(file.filename)
+                        file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                        file.save(file_path)
+                        uploaded_files.append(filename)
+                        ext = filename.rsplit('.', 1)[-1].lower()
+                        
+                        if ext == 'pdf':
+                            with open(file_path, 'rb') as pdf_f:
+                                reference_content += f"\nPDF Content: {extract_text_from_pdf(pdf_f)}\n"
+                        elif ext in ['docx', 'doc']:
+                            reference_content += f"\nDOC Content: {extract_text_from_doc(file_path)}\n"
+                        else:
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                reference_content += f"\nFile Content: {f.read()}\n"
+                    except Exception as e:
+                        reference_content += f"\nError processing {filename}: {str(e)}\n"
+
+        # Generate assignment
+        if assistant:
+            result = assistant.generate_assignment(
+                assignment_name=form_data['assignment_name'],
+                details=form_data['details'],
+                output_format=form_data['output_format'],
+                word_count=form_data['word_count'],
+                reference_content=reference_content,
+                student_name=form_data['student_name'],
+                university=form_data['university'],
+                semester=form_data['semester'],
+                submission_date=form_data['submission_date']
+            )
+        else:
+            result = f"""
+# {form_data['assignment_name']}
+
+## Details:
+{form_data['details']}
+
+## Generated Content:
+This is a mock assignment. The AI assistant is not available.
+
+### References:
+{reference_content if reference_content else 'No references provided'}
+"""
+
+        # Enforce strict word count
+        result = enforce_word_count(result, form_data['word_count'])
+
+        # Generate downloadable files
+        output_filename = secure_filename(f"assignment_{form_data['assignment_name'][:30]}")
+        download_url = None
+
+        if form_data['output_format'].lower() == 'pdf':
+            pdf_buffer = generate_pdf(result)
+            pdf_filename = f"{output_filename}.pdf"
+            pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], pdf_filename)
+            with open(pdf_path, 'wb') as f:
+                f.write(pdf_buffer.getvalue())
+            download_url = f"/api/download-assignment/{pdf_filename}"
+        elif form_data['output_format'].lower() == 'docx':
+            doc = docx.Document()
+            for para in result.split('\n\n'):
+                if para.strip():
+                    doc.add_paragraph(para.strip())
+            docx_filename = f"{output_filename}.docx"
+            docx_path = os.path.join(app.config['UPLOAD_FOLDER'], docx_filename)
+            doc.save(docx_path)
+            download_url = f"/api/download-assignment/{docx_filename}"
+
+        response.update({
+            'success': True,
+            'assignment_name': form_data['assignment_name'],
+            'output_format': form_data['output_format'],
+            'result': result,
+            'word_count': len(result.split()),
+            'uploaded_files': uploaded_files,
+            'download_url': download_url
+        })
+
+        return jsonify(response)
+
+    except Exception as e:
+        response['error'] = str(e)
+        response['debug']['traceback'] = traceback.format_exc()
+        return jsonify(response), 500
+
+@app.route('/api/download-assignment/<filename>')
+def download_assignment_api(filename):
+    try:
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        if not os.path.exists(file_path):
+            return jsonify({'error': 'File not found'}), 404
+
+        ext = filename.rsplit('.', 1)[-1].lower()
+        if ext == 'pdf':
+            mimetype = 'application/pdf'
+        elif ext == 'docx':
+            mimetype = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        else:
+            mimetype = 'application/octet-stream'
+
+        with open(file_path, 'rb') as f:
+            content = f.read()
+        return content, 200, {
+            'Content-Type': mimetype,
+            'Content-Disposition': f'attachment; filename={filename}'
+        }
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000)

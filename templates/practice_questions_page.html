@@ -1,9 +1,423 @@
 {% extends 'base.html' %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='practice_questions.css') }}">{% endblock %}
+
+{% block title %}Practice Questions - StudyAssistant{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="practice-questions-section">
-        {% include 'sections/practice_questions.html' %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h2 class="mb-0 text-white fw-bold">
+                        <i class="fas fa-question-circle me-3"></i>
+                        Practice Questions Generator
+                    </h2>
+                    <p class="mt-3 mb-0 text-white opacity-90">
+                        Generate practice questions to test your knowledge
+                    </p>
+                </div>
+                <div class="card-body p-5">
+                    <form id="questionsForm">
+                        <!-- Topic Input -->
+                        <div class="mb-4">
+                            <label for="topic" class="form-label-modern">
+                                <i class="fas fa-graduation-cap"></i>
+                                Topic *
+                            </label>
+                            <input type="text" class="form-control form-control-modern form-control-lg" 
+                                   id="topic" name="topic" placeholder="Enter the topic for practice questions..." required>
+                        </div>
+
+                        <!-- Number of Questions -->
+                        <div class="mb-4">
+                            <label for="numQuestions" class="form-label-modern">
+                                <i class="fas fa-hashtag"></i>
+                                Number of Questions
+                            </label>
+                            <select class="form-control form-control-modern form-select-lg" id="numQuestions" name="num_questions">
+                                <option value="3">3 Questions</option>
+                                <option value="5" selected>5 Questions</option>
+                                <option value="10">10 Questions</option>
+                                <option value="15">15 Questions</option>
+                                <option value="20">20 Questions</option>
+                            </select>
+                        </div>
+
+                        <!-- Question Types -->
+                        <div class="mb-4">
+                            <label class="form-label-modern">
+                                <i class="fas fa-list"></i>
+                                Question Types
+                            </label>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="form-check question-type-option">
+                                        <input class="form-check-input" type="checkbox" id="multipleChoice" name="question_types" value="multiple_choice" checked>
+                                        <label class="form-check-label text-white" for="multipleChoice">
+                                            <i class="fas fa-list-ul me-2"></i>Multiple Choice
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check question-type-option">
+                                        <input class="form-check-input" type="checkbox" id="trueFalse" name="question_types" value="true_false" checked>
+                                        <label class="form-check-label text-white" for="trueFalse">
+                                            <i class="fas fa-check-circle me-2"></i>True/False
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check question-type-option">
+                                        <input class="form-check-input" type="checkbox" id="shortAnswer" name="question_types" value="short_answer" checked>
+                                        <label class="form-check-label text-white" for="shortAnswer">
+                                            <i class="fas fa-edit me-2"></i>Short Answer
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check question-type-option">
+                                        <input class="form-check-input" type="checkbox" id="essay" name="question_types" value="essay">
+                                        <label class="form-check-label text-white" for="essay">
+                                            <i class="fas fa-file-alt me-2"></i>Essay
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Select at least one question type
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-modern btn-lg py-3" id="generateBtn">
+                                <i class="fas fa-magic me-2"></i>
+                                Generate Practice Questions
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-card" style="display: none;">
+                <div class="results-header">
+                    <h4 class="mb-0 text-white">
+                        <i class="fas fa-check-circle me-2"></i>
+                        Practice Questions Generated Successfully
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <div id="questionsResults"></div>
+                    <div class="mt-4 d-flex gap-3">
+                        <button class="btn btn-outline-light" onclick="downloadQuestions()">
+                            <i class="fas fa-download me-2"></i>Download Questions
+                        </button>
+                        <button class="btn btn-outline-light" onclick="copyQuestions()">
+                            <i class="fas fa-copy me-2"></i>Copy to Clipboard
+                        </button>
+                        <button class="btn btn-outline-light" onclick="printQuestions()">
+                            <i class="fas fa-print me-2"></i>Print Questions
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Section -->
+            <div id="loadingSection" class="text-center mt-4" style="display: none;">
+                <div class="loading-spinner mx-auto mb-3"></div>
+                <p class="text-light">Generating your practice questions... Please wait.</p>
+            </div>
+
+            <!-- Error Section -->
+            <div id="errorSection" class="alert alert-danger mt-4 modern-card" style="display: none; background: rgba(220, 53, 69, 0.1); border-color: #dc3545;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="errorMessage"></span>
+            </div>
+        </div>
     </div>
 </div>
+
+<script>
+document.getElementById('questionsForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const generateBtn = document.getElementById('generateBtn');
+    const loadingSection = document.getElementById('loadingSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const errorSection = document.getElementById('errorSection');
+    
+    // Get form data
+    const topic = document.getElementById('topic').value;
+    const numQuestions = parseInt(document.getElementById('numQuestions').value);
+    
+    // Get selected question types
+    const questionTypes = [];
+    document.querySelectorAll('input[name="question_types"]:checked').forEach(checkbox => {
+        questionTypes.push(checkbox.value);
+    });
+    
+    // Validate question types
+    if (questionTypes.length === 0) {
+        showToast('Please select at least one question type', 'error');
+        return;
+    }
+    
+    // Hide previous results and errors
+    resultsSection.style.display = 'none';
+    errorSection.style.display = 'none';
+    
+    // Show loading
+    loadingSection.style.display = 'block';
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+    
+    try {
+        const response = await fetch('/generate_questions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                topic: topic,
+                num_questions: numQuestions,
+                question_types: questionTypes
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.questions) {
+            // Format and display the questions
+            const formattedQuestions = formatQuestions(data.questions, topic, numQuestions);
+            document.getElementById('questionsResults').innerHTML = formattedQuestions;
+            resultsSection.style.display = 'block';
+            showToast('Practice questions generated successfully!', 'success');
+            
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            throw new Error(data.error || 'Failed to generate practice questions');
+        }
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = error.message;
+        errorSection.style.display = 'block';
+        showToast('Error generating practice questions', 'error');
+    } finally {
+        loadingSection.style.display = 'none';
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '<i class="fas fa-magic me-2"></i>Generate Practice Questions';
+    }
+});
+
+function formatQuestions(questions, topic, numQuestions) {
+    // Add header information
+    let formatted = `
+        <div class="questions-header mb-4">
+            <h3 class="text-primary-light">${topic} - Practice Questions</h3>
+            <p class="text-muted mb-0">Total Questions: ${numQuestions}</p>
+        </div>
+        <div class="content-area questions-content">
+    `;
+    
+    // Format the questions content
+    formatted += questions
+        .replace(/^# (.+)$/gm, '<h4 class="question-section">$1</h4>')
+        .replace(/^## (.+)$/gm, '<h5 class="question-subsection">$1</h5>')
+        .replace(/^\*\*Question \d+:\*\* (.+)$/gm, '<div class="question-item"><h6 class="question-title">$1</h6>')
+        .replace(/^\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/^[A-D]\) (.+)$/gm, '<div class="answer-option">$&</div>')
+        .replace(/^Answer: (.+)$/gm, '<div class="answer-key"><strong>Answer:</strong> $1</div></div>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/^(?!<[hdq])/gm, '<p>')
+        .replace(/(?<!>)$/gm, '</p>');
+    
+    formatted += '</div>';
+    return formatted;
+}
+
+function downloadQuestions() {
+    const content = document.querySelector('.questions-content').innerText;
+    const topic = document.querySelector('.questions-header h3').innerText;
+    
+    const element = document.createElement('a');
+    const file = new Blob([content], {type: 'text/plain'});
+    element.href = URL.createObjectURL(file);
+    element.download = `${topic.replace(/[^a-zA-Z0-9]/g, '_')}.txt`;
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+    
+    showToast('Practice questions downloaded successfully!', 'success');
+}
+
+function copyQuestions() {
+    const content = document.querySelector('.questions-content').innerText;
+    navigator.clipboard.writeText(content).then(() => {
+        showToast('Practice questions copied to clipboard!', 'success');
+    }).catch(() => {
+        showToast('Failed to copy to clipboard', 'error');
+    });
+}
+
+function printQuestions() {
+    const content = document.getElementById('questionsResults').innerHTML;
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Practice Questions</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .question-section { color: #00ac85; font-size: 1.2em; margin-top: 20px; }
+                .question-subsection { color: #32d74b; font-size: 1.1em; margin-top: 15px; }
+                .question-title { color: #26d0ce; font-size: 1em; margin-top: 15px; margin-bottom: 10px; }
+                .answer-option { margin: 5px 0; padding-left: 20px; }
+                .answer-key { margin-top: 10px; padding: 10px; background: #f0f0f0; border-radius: 5px; }
+                p { line-height: 1.6; margin-bottom: 10px; }
+                strong { color: #00ac85; }
+            </style>
+        </head>
+        <body>${content}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `position-fixed top-0 end-0 m-3 p-3 rounded ${type === 'error' ? 'bg-danger' : 'bg-success'} text-white`;
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check'} me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => document.body.removeChild(toast), 3000);
+}
+</script>
+
+<style>
+.question-type-option {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1rem;
+    transition: all 0.3s ease;
+}
+
+.question-type-option:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--primary-teal);
+}
+
+.questions-header {
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 1rem;
+}
+
+.text-primary-light {
+    color: var(--primary-light) !important;
+}
+
+.questions-content {
+    color: var(--text-light);
+    line-height: 1.8;
+}
+
+.question-section {
+    color: var(--primary-light);
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--primary-teal);
+}
+
+.question-subsection {
+    color: var(--accent-green);
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.8rem;
+}
+
+.question-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+}
+
+.question-title {
+    color: var(--primary-teal);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.answer-option {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.5rem 1rem;
+    margin: 0.5rem 0;
+    border-radius: 8px;
+    border-left: 3px solid var(--primary-teal);
+}
+
+.answer-key {
+    background: rgba(50, 215, 75, 0.1);
+    border: 1px solid var(--accent-green);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+.answer-key strong {
+    color: var(--accent-green);
+}
+
+.questions-content p {
+    margin-bottom: 1rem;
+    text-align: justify;
+}
+
+.questions-content strong {
+    color: var(--accent-green);
+    font-weight: 600;
+}
+
+.btn-outline-light {
+    border-color: var(--border-color);
+    color: var(--text-light);
+    background: transparent;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-light:hover {
+    background: var(--primary-teal);
+    border-color: var(--primary-teal);
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* Form validation styles */
+.form-check-input:checked {
+    background-color: var(--primary-teal);
+    border-color: var(--primary-teal);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .d-flex.gap-3 {
+        flex-direction: column;
+        gap: 0.5rem !important;
+    }
+    
+    .btn-outline-light {
+        width: 100%;
+    }
+    
+    .question-type-option {
+        padding: 0.75rem;
+    }
+}
+</style>
 {% endblock %}

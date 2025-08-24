@@ -1,9 +1,367 @@
 {% extends 'base.html' %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='study_guide.css') }}">{% endblock %}
+
+{% block title %}Study Guide Generator - StudyAssistant{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="study-guide-section">
-        {% include 'sections/study_guide.html' %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h2 class="mb-0 text-white fw-bold">
+                        <i class="fas fa-book-open me-3"></i>
+                        Study Guide Generator
+                    </h2>
+                    <p class="mt-3 mb-0 text-white opacity-90">
+                        Create comprehensive study guides tailored to your learning level
+                    </p>
+                </div>
+                <div class="card-body p-5">
+                    <form id="studyGuideForm">
+                        <!-- Topic Input -->
+                        <div class="mb-4">
+                            <label for="topic" class="form-label-modern">
+                                <i class="fas fa-graduation-cap"></i>
+                                Topic *
+                            </label>
+                            <input type="text" class="form-control form-control-modern form-control-lg" 
+                                   id="topic" name="topic" placeholder="Enter the topic you want to study..." required>
+                        </div>
+
+                        <!-- Difficulty Level -->
+                        <div class="mb-4">
+                            <label for="level" class="form-label-modern">
+                                <i class="fas fa-signal"></i>
+                                Difficulty Level
+                            </label>
+                            <select class="form-control form-control-modern form-select-lg" id="level" name="level">
+                                <option value="beginner">Beginner</option>
+                                <option value="intermediate" selected>Intermediate</option>
+                                <option value="advanced">Advanced</option>
+                            </select>
+                        </div>
+
+                        <!-- Focus Areas -->
+                        <div class="mb-4">
+                            <label for="focusAreas" class="form-label-modern">
+                                <i class="fas fa-bullseye"></i>
+                                Focus Areas (Optional)
+                            </label>
+                            <textarea class="form-control form-control-modern" id="focusAreas" 
+                                      name="focus_areas" rows="3" 
+                                      placeholder="Specify particular areas you want to focus on..."></textarea>
+                            <div class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Leave blank for a comprehensive guide covering all aspects
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-modern btn-lg py-3" id="generateBtn">
+                                <i class="fas fa-magic me-2"></i>
+                                Generate Study Guide
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-card" style="display: none;">
+                <div class="results-header">
+                    <h4 class="mb-0 text-white">
+                        <i class="fas fa-check-circle me-2"></i>
+                        Study Guide Generated Successfully
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <div id="studyGuideResults"></div>
+                    <div class="mt-4 d-flex gap-3">
+                        <button class="btn btn-outline-light" onclick="downloadGuide()">
+                            <i class="fas fa-download me-2"></i>Download Guide
+                        </button>
+                        <button class="btn btn-outline-light" onclick="copyGuide()">
+                            <i class="fas fa-copy me-2"></i>Copy to Clipboard
+                        </button>
+                        <button class="btn btn-outline-light" onclick="printGuide()">
+                            <i class="fas fa-print me-2"></i>Print Guide
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Section -->
+            <div id="loadingSection" class="text-center mt-4" style="display: none;">
+                <div class="loading-spinner mx-auto mb-3"></div>
+                <p class="text-light">Creating your personalized study guide... Please wait.</p>
+            </div>
+
+            <!-- Error Section -->
+            <div id="errorSection" class="alert alert-danger mt-4 modern-card" style="display: none; background: rgba(220, 53, 69, 0.1); border-color: #dc3545;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="errorMessage"></span>
+            </div>
+        </div>
     </div>
 </div>
+
+<script>
+document.getElementById('studyGuideForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const generateBtn = document.getElementById('generateBtn');
+    const loadingSection = document.getElementById('loadingSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const errorSection = document.getElementById('errorSection');
+    
+    // Get form data
+    const topic = document.getElementById('topic').value;
+    const level = document.getElementById('level').value;
+    const focusAreas = document.getElementById('focusAreas').value;
+    
+    // Hide previous results and errors
+    resultsSection.style.display = 'none';
+    errorSection.style.display = 'none';
+    
+    // Show loading
+    loadingSection.style.display = 'block';
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+    
+    try {
+        const response = await fetch('/create_guide', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                topic: topic,
+                level: level,
+                focus_areas: focusAreas
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.guide) {
+            // Format and display the study guide
+            const formattedGuide = formatStudyGuide(data.guide, topic, level);
+            document.getElementById('studyGuideResults').innerHTML = formattedGuide;
+            resultsSection.style.display = 'block';
+            showToast('Study guide generated successfully!', 'success');
+        } else {
+            throw new Error(data.error || 'Failed to generate study guide');
+        }
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = error.message;
+        errorSection.style.display = 'block';
+        showToast('Error generating study guide', 'error');
+    } finally {
+        loadingSection.style.display = 'none';
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '<i class="fas fa-magic me-2"></i>Generate Study Guide';
+    }
+});
+
+function formatStudyGuide(guide, topic, level) {
+    // Add header information
+    let formatted = `
+        <div class="guide-header mb-4">
+            <h3 class="text-primary-light">${topic} - Study Guide</h3>
+            <p class="text-muted mb-0">Difficulty Level: ${level.charAt(0).toUpperCase() + level.slice(1)}</p>
+        </div>
+        <div class="content-area guide-content">
+    `;
+    
+    // Format the guide content
+    formatted += guide
+        .replace(/^# (.+)$/gm, '<h4 class="section-title">$1</h4>')
+        .replace(/^## (.+)$/gm, '<h5 class="subsection-title">$1</h5>')
+        .replace(/^### (.+)$/gm, '<h6 class="topic-title">$1</h6>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/^\* (.+)$/gm, '<li>$1</li>')
+        .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/^(?!<[h|l|d])/gm, '<p>')
+        .replace(/(?<!>)$/gm, '</p>');
+    
+    formatted += '</div>';
+    return formatted;
+}
+
+function downloadGuide() {
+    const content = document.querySelector('.guide-content').innerText;
+    const topic = document.querySelector('.guide-header h3').innerText;
+    
+    const element = document.createElement('a');
+    const file = new Blob([content], {type: 'text/plain'});
+    element.href = URL.createObjectURL(file);
+    element.download = `${topic.replace(/[^a-zA-Z0-9]/g, '_')}.txt`;
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+    
+    showToast('Study guide downloaded successfully!', 'success');
+}
+
+function copyGuide() {
+    const content = document.querySelector('.guide-content').innerText;
+    navigator.clipboard.writeText(content).then(() => {
+        showToast('Study guide copied to clipboard!', 'success');
+    }).catch(() => {
+        showToast('Failed to copy to clipboard', 'error');
+    });
+}
+
+function printGuide() {
+    const content = document.getElementById('studyGuideResults').innerHTML;
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Study Guide</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .section-title { color: #00ac85; font-size: 1.2em; margin-top: 20px; }
+                .subsection-title { color: #32d74b; font-size: 1.1em; margin-top: 15px; }
+                .topic-title { color: #26d0ce; font-size: 1em; margin-top: 10px; }
+                p { line-height: 1.6; margin-bottom: 10px; }
+                li { margin-bottom: 5px; }
+                strong { color: #00ac85; }
+            </style>
+        </head>
+        <body>${content}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `position-fixed top-0 end-0 m-3 p-3 rounded ${type === 'error' ? 'bg-danger' : 'bg-success'} text-white`;
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check'} me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => document.body.removeChild(toast), 3000);
+}
+</script>
+
+<style>
+.guide-header {
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 1rem;
+}
+
+.text-primary-light {
+    color: var(--primary-light) !important;
+}
+
+.guide-content {
+    color: var(--text-light);
+    line-height: 1.8;
+}
+
+.guide-content .section-title {
+    color: var(--primary-light);
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--primary-teal);
+}
+
+.guide-content .subsection-title {
+    color: var(--accent-green);
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.8rem;
+}
+
+.guide-content .topic-title {
+    color: var(--primary-teal);
+    font-weight: 600;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.guide-content p {
+    margin-bottom: 1rem;
+    text-align: justify;
+}
+
+.guide-content ul, .guide-content ol {
+    margin: 1rem 0;
+    padding-left: 2rem;
+}
+
+.guide-content li {
+    margin-bottom: 0.5rem;
+    line-height: 1.6;
+}
+
+.guide-content strong {
+    color: var(--accent-green);
+    font-weight: 600;
+}
+
+.guide-content em {
+    color: var(--primary-light);
+    font-style: italic;
+}
+
+.btn-outline-light {
+    border-color: var(--border-color);
+    color: var(--text-light);
+    background: transparent;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-light:hover {
+    background: var(--primary-teal);
+    border-color: var(--primary-teal);
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* Smooth scrolling to results */
+.results-card {
+    scroll-margin-top: 100px;
+}
+
+/* Loading animation improvements */
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border-color);
+    border-top: 4px solid var(--primary-teal);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Form enhancements */
+.form-control-modern:focus {
+    box-shadow: 0 0 0 0.2rem rgba(0, 172, 133, 0.25);
+    border-color: var(--primary-teal);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .d-flex.gap-3 {
+        flex-direction: column;
+        gap: 0.5rem !important;
+    }
+    
+    .btn-outline-light {
+        width: 100%;
+    }
+}
+</style>
 {% endblock %}

@@ -1,90 +1,189 @@
 {% extends "base.html" %}
 
-{% block title %}Assignment Input - Study Assistant{% endblock %}
+{% block title %}Assignment Generator - XtarzLearn{% endblock %}
 
 {% block content %}
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <div class="card shadow-lg border-0 rounded-4">
-                <div class="card-header bg-gradient text-white text-center py-4">
-                    <h2 class="mb-0 text-light fw-bold text-shadow">
-                        <i class="fas fa-file-alt me-2 text-warning"></i>
-                        <span class="text-warning">Assignment Input</span>
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h2 class="mb-0 text-white fw-bold">
+                        <i class="fas fa-file-alt me-3"></i>
+                        Assignment Generator
                     </h2>
-                    <div class="mt-3 p-2 bg-white bg-opacity-20 rounded-3 border border-white border-opacity-30">
-                        <h5 class="mb-0 text-warning fw-bold">
-                            <i class="fas fa-robot me-2"></i>
-                            Create Your Custom Assignment with AI Assistant
-                        </h5>
-                    </div>
+                    <p class="mt-3 mb-0 text-white opacity-90">
+                        Generate professional assignments with AI assistance XtarzLearn
+                    </p>
                 </div>
                 <div class="card-body p-5">
                     <form id="assignmentForm" enctype="multipart/form-data">
-                        <!-- Assignment Name/Title -->
+                        <!-- Assignment Basic Info -->
                         <div class="mb-4">
-                            <label for="assignmentName" class="form-label fw-bold">
-                                <i class="fas fa-heading me-2 text-primary"></i>
+                            <label for="assignment_name" class="form-label-modern">
+                                <i class="fas fa-heading"></i>
                                 Assignment Name/Title *
                             </label>
-                            <input type="text" class="form-control form-control-lg" id="assignmentName" 
-                                   name="assignment_name" placeholder="Enter assignment title..." required>
+                            <input type="text" class="form-control form-control-modern form-control-lg" 
+                                   id="assignment_name" name="assignment_name" required>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="subject_area" class="form-label-modern">
+                                    <i class="fas fa-book"></i>
+                                    Subject Area *
+                                </label>
+                                <input type="text" class="form-control form-control-modern" 
+                                       id="subject_area" name="subject_area" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="assignment_type" class="form-label-modern">
+                                    <i class="fas fa-tasks"></i>
+                                    Assignment Type *
+                                </label>
+                                <select class="form-control form-control-modern" id="assignment_type" name="assignment_type" required>
+                                    <option value="Essay">Essay</option>
+                                    <option value="Research Paper">Research Paper</option>
+                                    <option value="Report">Report</option>
+                                    <option value="Case Study">Case Study</option>
+                                </select>
+                            </div>
                         </div>
 
                         <!-- Details/Requirements -->
                         <div class="mb-4">
-                            <label for="details" class="form-label fw-bold">
-                                <i class="fas fa-list-ul me-2 text-primary"></i>
+                            <label for="details" class="form-label-modern">
+                                <i class="fas fa-list-ul"></i>
                                 Details or Requirements *
                             </label>
-                            <textarea class="form-control" id="details" name="details" rows="6" 
-                                      placeholder="Enter assignment details, requirements, questions, or instructions...&#10;• You can use bullet points&#10;• Include specific requirements&#10;• Add any special instructions" required></textarea>
+                            <textarea class="form-control form-control-modern" id="details" name="details" 
+                                      rows="6" required></textarea>
                         </div>
 
-                        <!-- Output Format -->
+                        <!-- Academic Level -->
                         <div class="mb-4">
-                            <label for="outputFormat" class="form-label fw-bold">
-                                <i class="fas fa-file-export me-2 text-primary"></i>
-                                Output Format
+                            <label for="academic_level" class="form-label-modern">
+                                <i class="fas fa-graduation-cap"></i>
+                                Academic Level
                             </label>
-                            <select class="form-select form-select-lg" id="outputFormat" name="output_format">
-                                <option value="Report">Report</option>
-                                <option value="Essay">Essay</option>
-                                <option value="Assignment">Assignment</option>
-                                <option value="Research Paper">Research Paper</option>
-                                <option value="Summary">Summary</option>
-                                <option value="Analysis">Analysis</option>
-                                <option value="Presentation">Presentation</option>
+                            <select class="form-control form-control-modern" id="academic_level" name="academic_level">
+                                <option value="High School">High School</option>
+                                <option value="Undergraduate" selected>Undergraduate</option>
+                                <option value="Graduate">Graduate</option>
+                                <option value="PhD">PhD</option>
                             </select>
                         </div>
 
-                        <!-- Word Count/Page Length -->
+                        <!-- Length Specification -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="length_type" class="form-label-modern">
+                                    <i class="fas fa-ruler"></i>
+                                    Length Type
+                                </label>
+                                <select class="form-control form-control-modern" id="length_type" name="length_type">
+                                    <option value="words">Words</option>
+                                    <option value="pages">Pages</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="word_count" class="form-label-modern">
+                                    <i class="fas fa-hashtag"></i>
+                                    Length Value
+                                </label>
+                                <input type="text" class="form-control form-control-modern" 
+                                       id="word_count" name="word_count" placeholder="e.g., 1000">
+                            </div>
+                        </div>
+
+                        <!-- Citation Style -->
                         <div class="mb-4">
-                            <label for="wordCount" class="form-label fw-bold">
-                                <i class="fas fa-ruler me-2 text-primary"></i>
-                                Word Count or Page Length (Optional)
+                            <label for="citation_style" class="form-label-modern">
+                                <i class="fas fa-quote-right"></i>
+                                Citation Style
                             </label>
-                            <input type="text" class="form-control" id="wordCount" name="word_count" 
-                                   placeholder="e.g., 1000 words, 5 pages, 2000-3000 words...">
+                            <select class="form-control form-control-modern" id="citation_style" name="citation_style">
+                                <option value="APA">APA</option>
+                                <option value="MLA">MLA</option>
+                                <option value="Chicago">Chicago</option>
+                                <option value="IEEE">IEEE</option>
+                                <option value="Harvard">Harvard</option>
+                            </select>
+                        </div>
+
+                        <!-- Student Information -->
+                        <div class="mb-4">
+                            <label class="form-label-modern">
+                                <i class="fas fa-user-graduate"></i>
+                                Student Information (Optional)
+                            </label>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control form-control-modern" 
+                                           name="student_name" placeholder="Student Name">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control form-control-modern" 
+                                           name="student_id" placeholder="Student ID">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control form-control-modern" 
+                                           name="university" placeholder="University">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control form-control-modern" 
+                                           name="course" placeholder="Course">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control form-control-modern" 
+                                           name="instructor" placeholder="Instructor">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="date" class="form-control form-control-modern" 
+                                           name="submission_date">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Options -->
+                        <div class="mb-4">
+                            <label class="form-label-modern">
+                                <i class="fas fa-cog"></i>
+                                Additional Options
+                            </label>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="include_outline" name="include_outline" value="true">
+                                <label class="form-check-label text-light" for="include_outline">Include Outline</label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="include_references" name="include_references" value="true" checked>
+                                <label class="form-check-label text-light" for="include_references">Include References</label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="include_appendices" name="include_appendices" value="true">
+                                <label class="form-check-label text-light" for="include_appendices">Include Appendices</label>
+                            </div>
                         </div>
 
                         <!-- File Upload -->
                         <div class="mb-4">
-                            <label for="referenceFiles" class="form-label fw-bold">
-                                <i class="fas fa-upload me-2 text-primary"></i>
+                            <label for="reference_files" class="form-label-modern">
+                                <i class="fas fa-upload"></i>
                                 Reference Files (Optional)
                             </label>
-                            <input type="file" class="form-control" id="referenceFiles" name="reference_files" 
-                                   multiple accept=".txt,.pdf,.docx,.doc">
-                            <div class="form-text">
+                            <input type="file" class="form-control form-control-modern" 
+                                   id="reference_files" name="reference_files" multiple 
+                                   accept=".txt,.pdf,.docx,.doc">
+                            <div class="form-text text-muted mt-2">
                                 <i class="fas fa-info-circle me-1"></i>
                                 Supported formats: .txt, .pdf, .docx, .doc (Max 16MB per file)
                             </div>
                         </div>
 
                         <!-- Submit Button -->
-                        <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary btn-lg py-3" id="submitBtn">
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-modern btn-lg py-3" id="submitBtn">
                                 <i class="fas fa-magic me-2"></i>
                                 Generate Assignment
                             </button>
@@ -94,20 +193,26 @@
             </div>
 
             <!-- Results Section -->
-            <div id="resultsSection" class="card shadow-lg border-0 rounded-4 mt-4" style="display: none;">
-                <div class="card-header bg-success text-white">
-                    <h4 class="mb-0">
+            <div id="resultsSection" class="modern-card mt-4" style="display: none;">
+                <div class="card-header-modern">
+                    <h4 class="mb-0 text-white">
                         <i class="fas fa-check-circle me-2"></i>
-                        Assignment Generated Successfully
+                        Generated Assignment
                     </h4>
                 </div>
-                <div class="card-body">
-                    <div id="assignmentResults"></div>
-                    <div class="mt-3">
-                        <button class="btn btn-outline-primary me-2" onclick="downloadResult()">
-                            <i class="fas fa-download me-2"></i>Download
+                <div class="card-body p-4">
+                    <div id="assignmentResults" class="content-area"></div>
+                    <div class="mt-4 d-flex gap-3 flex-wrap">
+                        <button class="btn btn-outline-light" onclick="downloadAs('pdf')">
+                            <i class="fas fa-file-pdf me-2"></i>Download PDF
                         </button>
-                        <button class="btn btn-outline-secondary" onclick="copyResult()">
+                        <button class="btn btn-outline-light" onclick="downloadAs('docx')">
+                            <i class="fas fa-file-word me-2"></i>Download DOCX
+                        </button>
+                        <button class="btn btn-outline-light" onclick="downloadAs('txt')">
+                            <i class="fas fa-file-alt me-2"></i>Download TXT
+                        </button>
+                        <button class="btn btn-outline-light" onclick="copyToClipboard()">
                             <i class="fas fa-copy me-2"></i>Copy to Clipboard
                         </button>
                     </div>
@@ -116,10 +221,8 @@
 
             <!-- Loading Section -->
             <div id="loadingSection" class="text-center mt-4" style="display: none;">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-                <p class="mt-3">Generating your assignment... Please wait.</p>
+                <div class="loading-spinner mx-auto mb-3"></div>
+                <p class="text-light">Generating your assignment... This may take a moment.</p>
             </div>
 
             <!-- Error Section -->
@@ -135,19 +238,27 @@
 document.getElementById('assignmentForm').addEventListener('submit', async function(e) {
     e.preventDefault();
     
+    // UI Elements
     const submitBtn = document.getElementById('submitBtn');
     const loadingSection = document.getElementById('loadingSection');
     const resultsSection = document.getElementById('resultsSection');
     const errorSection = document.getElementById('errorSection');
     
-    // Hide previous results and errors
+    // Validate required fields
+    const requiredFields = ['assignment_name', 'subject_area', 'assignment_type', 'details'];
+    for (const field of requiredFields) {
+        if (!document.getElementById(field).value.trim()) {
+            showError(`Please fill in the ${field.replace('_', ' ')} field`);
+            return;
+        }
+    }
+    
+    // Reset UI
     resultsSection.style.display = 'none';
     errorSection.style.display = 'none';
-    
-    // Show loading
     loadingSection.style.display = 'block';
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
     
     try {
         const formData = new FormData(this);
@@ -159,22 +270,19 @@ document.getElementById('assignmentForm').addEventListener('submit', async funct
         
         const data = await response.json();
         
+        if (!response.ok) {
+            throw new Error(data.error || 'Failed to generate assignment');
+        }
+        
         if (data.success) {
-            // Show results
-            document.getElementById('assignmentResults').innerHTML = `
-                <h5><strong>Assignment:</strong> ${data.assignment_name}</h5>
-                <p><strong>Format:</strong> ${data.output_format}</p>
-                ${data.uploaded_files.length > 0 ? `<p><strong>Reference Files:</strong> ${data.uploaded_files.join(', ')}</p>` : ''}
-                <hr>
-                <div class="assignment-content">${data.result.replace(/\n/g, '<br>')}</div>
-            `;
-            resultsSection.style.display = 'block';
+            displayResults(data);
+            showToast('Assignment generated successfully!', 'success');
         } else {
             throw new Error(data.error || 'Unknown error occurred');
         }
     } catch (error) {
-        document.getElementById('errorMessage').textContent = error.message;
-        errorSection.style.display = 'block';
+        showError(error.message);
+        console.error('Error:', error);
     } finally {
         loadingSection.style.display = 'none';
         submitBtn.disabled = false;
@@ -182,24 +290,199 @@ document.getElementById('assignmentForm').addEventListener('submit', async funct
     }
 });
 
-function downloadResult() {
-    const content = document.querySelector('.assignment-content').innerText;
-    const assignmentName = document.querySelector('#assignmentResults h5').innerText;
+function displayResults(data) {
+    const resultsContainer = document.getElementById('assignmentResults');
     
+    // Format the assignment content with proper HTML structure
+    let htmlContent = `
+        <div class="assignment-header mb-4">
+            <h3 class="text-primary-light">${data.assignment_name || 'Generated Assignment'}</h3>
+            ${data.student_name ? `<p><strong>Student:</strong> ${data.student_name}</p>` : ''}
+            ${data.university ? `<p><strong>University:</strong> ${data.university}</p>` : ''}
+            ${data.course ? `<p><strong>Course:</strong> ${data.course}</p>` : ''}
+            ${data.submission_date ? `<p><strong>Due Date:</strong> ${data.submission_date}</p>` : ''}
+            <hr>
+        </div>
+        <div class="assignment-content">
+            ${formatContent(data.result)}
+        </div>
+    `;
+    
+    resultsContainer.innerHTML = htmlContent;
+    document.getElementById('resultsSection').style.display = 'block';
+    resultsSection.scrollIntoView({ behavior: 'smooth' });
+    
+    // Store the raw content for downloads
+    window.assignmentContent = data.result;
+    window.assignmentTitle = data.assignment_name || 'assignment';
+}
+
+function formatContent(text) {
+    // Convert markdown-like formatting to HTML
+    return text
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>')
+        .replace(/^# (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.+)$/gm, '<h4>$1</h4>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/^\* (.+)$/gm, '<li>$1</li>')
+        .replace(/<p><li>/g, '<ul><li>')
+        .replace(/<\/li><p>/g, '</li></ul><p>');
+}
+
+async function downloadAs(format) {
+    try {
+        const content = window.assignmentContent || document.getElementById('assignmentResults').innerText;
+        const title = window.assignmentTitle || 'assignment';
+        const safeTitle = title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        
+        if (format === 'txt') {
+            downloadText(content, `${safeTitle}.txt`);
+            return;
+        }
+        
+        const response = await fetch('/api/generate-file', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                content: content,
+                filename: title,
+                format: format
+            })
+        });
+        
+        if (!response.ok) throw new Error(`Failed to generate ${format}`);
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeTitle}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        showToast(`${format.toUpperCase()} downloaded successfully!`, 'success');
+    } catch (error) {
+        showError(`Error generating ${format}: ${error.message}`);
+    }
+}
+
+function downloadText(content, filename) {
     const element = document.createElement('a');
     const file = new Blob([content], {type: 'text/plain'});
     element.href = URL.createObjectURL(file);
-    element.download = `${assignmentName.replace('Assignment: ', '')}.txt`;
+    element.download = filename;
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+    showToast('Text file downloaded!', 'success');
 }
 
-function copyResult() {
-    const content = document.querySelector('.assignment-content').innerText;
-    navigator.clipboard.writeText(content).then(() => {
-        alert('Content copied to clipboard!');
-    });
+function copyToClipboard() {
+    const content = window.assignmentContent || document.getElementById('assignmentResults').innerText;
+    navigator.clipboard.writeText(content)
+        .then(() => showToast('Copied to clipboard!', 'success'))
+        .catch(() => showError('Failed to copy to clipboard'));
+}
+
+function showError(message) {
+    const errorSection = document.getElementById('errorSection');
+    document.getElementById('errorMessage').textContent = message;
+    errorSection.style.display = 'block';
+    errorSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+        ${message}
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
 }
 </script>
+
+<style>
+/* Existing styles remain the same, add these new ones: */
+
+.toast-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    color: white;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    animation: slideIn 0.3s ease-out;
+}
+
+.toast-notification.success {
+    background-color: #28a745;
+}
+
+.toast-notification.error {
+    background-color: #dc3545;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+.assignment-header {
+    background-color: rgba(0, 172, 133, 0.1);
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+}
+
+.assignment-content {
+    line-height: 1.8;
+    color: var(--text-light);
+}
+
+.assignment-content h3 {
+    color: var(--primary-light);
+    margin-top: 2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.assignment-content h4 {
+    color: var(--primary-teal);
+    margin-top: 1.5rem;
+}
+
+.assignment-content p {
+    margin-bottom: 1rem;
+}
+
+.assignment-content ul {
+    padding-left: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.assignment-content li {
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .assignment-header {
+        padding: 1rem;
+    }
+    
+    .btn-outline-light {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+}
+</style>
 {% endblock %}

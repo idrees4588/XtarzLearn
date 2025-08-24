@@ -6,20 +6,568 @@
     <title>{% block title %}Study Assistant - AI-Powered Learning{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="/static/style.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #003d35;
+            --primary-teal: #00ac85;
+            --primary-light: #26d0ce;
+            --accent-green: #32d74b;
+            --text-light: #ffffff;
+            --text-gray: #94a3b8;
+            --background-dark: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #001e1a 50%, var(--background-dark) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background elements */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .floating-shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-shape:nth-child(1) {
+            top: 20%;
+            left: 10%;
+            width: 60px;
+            height: 60px;
+            background: var(--primary-teal);
+            border-radius: 50%;
+            animation-delay: 0s;
+        }
+
+        .floating-shape:nth-child(2) {
+            top: 60%;
+            right: 15%;
+            width: 80px;
+            height: 80px;
+            background: var(--accent-green);
+            border-radius: 20px;
+            animation-delay: 2s;
+        }
+
+        .floating-shape:nth-child(3) {
+            bottom: 20%;
+            left: 20%;
+            width: 100px;
+            height: 100px;
+            background: var(--primary-light);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        /* Header styles */
+        .navbar {
+            background: rgba(0, 61, 53, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--text-light) !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .navbar-brand i {
+            color: var(--accent-green);
+            font-size: 1.8rem;
+        }
+
+        .navbar-nav .nav-link {
+            color: var(--text-gray) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-nav .nav-link:hover {
+            color: var(--text-light) !important;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-get-started {
+            background: linear-gradient(135deg, var(--accent-green) 0%, var(--primary-teal) 100%);
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-get-started:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(50, 215, 75, 0.3);
+        }
+
+        /* Modern Dropdown Styles */
+        .modern-dropdown {
+            background: rgba(0, 61, 53, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important;
+            padding: 0.5rem 0;
+            margin-top: 0.5rem !important;
+            min-width: 280px;
+        }
+
+        .modern-dropdown .dropdown-item {
+            color: var(--text-gray) !important;
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+            border-radius: 8px;
+            margin: 0.25rem 0.5rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .modern-dropdown .dropdown-item:hover {
+            background: rgba(0, 172, 133, 0.1) !important;
+            color: var(--text-light) !important;
+            transform: translateX(5px);
+        }
+
+        .modern-dropdown .dropdown-item:focus {
+            background: rgba(0, 172, 133, 0.1) !important;
+            color: var(--text-light) !important;
+        }
+
+        .modern-dropdown .dropdown-item i {
+            color: var(--primary-teal);
+            width: 20px;
+            font-size: 1rem;
+        }
+
+        .modern-dropdown .dropdown-divider {
+            border-color: var(--border-color) !important;
+            margin: 0.5rem 1rem;
+        }
+
+        .dropdown-toggle::after {
+            border-top-color: var(--text-gray);
+            transition: transform 0.3s ease;
+        }
+
+        .dropdown-toggle[aria-expanded="true"]::after {
+            transform: rotate(180deg);
+        }
+
+        /* Ensure dropdown is visible above other content */
+        .dropdown-menu.show {
+            z-index: 1050 !important;
+        }
+
+        /* Card styles */
+        .modern-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .modern-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-teal);
+            box-shadow: 0 20px 40px rgba(0, 172, 133, 0.2);
+        }
+
+        .card-header-modern {
+            background: linear-gradient(135deg, var(--primary-teal) 0%, var(--primary-light) 100%);
+            border: none;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        /* Form styles */
+        .form-control-modern {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-light);
+            padding: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control-modern:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--primary-teal);
+            box-shadow: 0 0 0 0.2rem rgba(0, 172, 133, 0.25);
+            color: var(--text-light);
+        }
+
+        .form-control-modern::placeholder {
+            color: var(--text-gray);
+        }
+
+        /* Enhanced Select Dropdown Styles */
+        .form-control-modern.form-select,
+        .form-control-modern.form-select-lg,
+        .form-select.form-control-modern {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2300ac85' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 16px 12px;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            padding-right: 3rem;
+            cursor: pointer;
+        }
+
+        .form-control-modern option {
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            padding: 0.5rem;
+            border: none;
+        }
+
+        .form-control-modern option:hover,
+        .form-control-modern option:focus {
+            background-color: var(--primary-teal);
+            color: white;
+        }
+
+        /* Fix for Safari and Firefox */
+        .form-control-modern select {
+            background-color: rgba(0, 61, 53, 0.9) !important;
+            color: var(--text-light) !important;
+        }
+
+        .form-control-modern select option {
+            background-color: var(--primary-dark) !important;
+            color: var(--text-light) !important;
+            padding: 8px;
+        }
+
+        /* Additional select styling for better visibility */
+        select.form-control-modern {
+            color: var(--text-light) !important;
+            background: rgba(0, 61, 53, 0.8) !important;
+            border: 2px solid var(--border-color) !important;
+        }
+
+        select.form-control-modern:focus {
+            background: rgba(0, 61, 53, 0.9) !important;
+            border-color: var(--primary-teal) !important;
+            outline: none;
+        }
+
+        /* Ensure dropdown options are visible */
+        select.form-control-modern option {
+            background-color: #003d35 !important;
+            color: #ffffff !important;
+            padding: 10px !important;
+        }
+
+        select.form-control-modern option:checked {
+            background-color: var(--primary-teal) !important;
+            color: white !important;
+        }
+
+        /* Form checkbox and radio styles */
+        .form-check-input:checked {
+            background-color: var(--primary-teal);
+            border-color: var(--primary-teal);
+        }
+
+        .form-check-input:focus {
+            border-color: var(--primary-teal);
+            box-shadow: 0 0 0 0.25rem rgba(0, 172, 133, 0.25);
+        }
+
+        .form-label-modern {
+            color: var(--text-light);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-label-modern i {
+            color: var(--primary-teal);
+        }
+
+        /* Button styles */
+        .btn-modern {
+            background: linear-gradient(135deg, var(--primary-teal) 0%, var(--primary-light) 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(0, 172, 133, 0.4);
+            color: white;
+        }
+
+        .btn-modern:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-modern:hover:before {
+            left: 100%;
+        }
+
+        /* Results section */
+        .results-card {
+            background: var(--card-bg);
+            border: 1px solid var(--primary-teal);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            margin-top: 2rem;
+        }
+
+        .results-header {
+            background: linear-gradient(135deg, var(--accent-green) 0%, var(--primary-teal) 100%);
+            border-radius: 16px 16px 0 0;
+            padding: 1.5rem;
+        }
+
+        .content-area {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border-color);
+            line-height: 1.8;
+        }
+
+        /* Loading animation */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-teal);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--primary-dark);
+            border-top: 1px solid var(--border-color);
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .modern-card {
+                margin: 1rem 0;
+            }
+            
+            .card-header-modern {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--background-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-teal);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-light);
+        }
+
+        /* Additional form improvements for better visibility */
+        .form-control-modern, 
+        .form-control-modern:focus,
+        .form-select.form-control-modern,
+        .form-select.form-control-modern:focus {
+            background-color: rgba(0, 61, 53, 0.7) !important;
+            color: #ffffff !important;
+            border: 2px solid var(--border-color) !important;
+        }
+
+        .form-control-modern:focus,
+        .form-select.form-control-modern:focus {
+            border-color: var(--primary-teal) !important;
+            box-shadow: 0 0 0 0.2rem rgba(0, 172, 133, 0.25) !important;
+        }
+
+        /* Textarea specific styling */
+        textarea.form-control-modern {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        /* Input file styling */
+        input[type="file"].form-control-modern {
+            padding: 0.75rem;
+        }
+
+        input[type="file"].form-control-modern::file-selector-button {
+            background: var(--primary-teal);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            margin-right: 1rem;
+            cursor: pointer;
+        }
+
+        /* Date input styling */
+        input[type="date"].form-control-modern {
+            color-scheme: dark;
+        }
+
+        input[type="date"].form-control-modern::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+    </style>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    {% include 'components/navbar.html' %}
+    <!-- Animated background -->
+    <div class="bg-animation">
+        <div class="floating-shape"></div>
+        <div class="floating-shape"></div>
+        <div class="floating-shape"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-graduation-cap"></i>
+                XtarzLearn
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="toolsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-tools me-2"></i>Tools
+                        </a>
+                        <ul class="dropdown-menu modern-dropdown" aria-labelledby="toolsDropdown">
+                            <li><a class="dropdown-item" href="/study-guide">
+                                <i class="fas fa-book-open me-2"></i>Study Guide Generator
+                            </a></li>
+                            <li><a class="dropdown-item" href="/practice-questions">
+                                <i class="fas fa-question-circle me-2"></i>Practice Questions
+                            </a></li>
+                            <li><a class="dropdown-item" href="/explain-topic">
+                                <i class="fas fa-lightbulb me-2"></i>Explain Topic
+                            </a></li>
+                            <li><a class="dropdown-item" href="/summarize">
+                                <i class="fas fa-compress-alt me-2"></i>Text Summarization
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/assignment-input">
+                                <i class="fas fa-file-alt me-2"></i>Assignment Generator
+                            </a></li>
+                            <li><a class="dropdown-item" href="/proposal">
+                                <i class="fas fa-file-signature me-2"></i>Proposal Writer
+                            </a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+                </ul>
+                <a href="/study-guide" class="btn btn-get-started">Get Started</a>
+            </div>
+        </div>
+    </nav>
     
-    {% block content %}{% endblock %}
+    <!-- Main Content -->
+    <main style="padding-top: 100px;">
+        {% block content %}{% endblock %}
+    </main>
     
-    {% include 'components/footer.html' %}
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container text-center">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-graduation-cap me-2"></i>XtarzLearn</h5>
+                    <p class="text-muted">AI-Powered Learning Made Simple</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="text-light fw-bold">&copy; 2025 XtarzLearn. All rights reserved.</p>
+                    <p class="text-light fw-bold fs-4" style="color: #32d74b; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);">BY SHAYAN</p>
+                </div>
+            </div>
+        </div>
+    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="/static/main.js"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

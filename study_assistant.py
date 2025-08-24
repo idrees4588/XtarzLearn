@@ -24,9 +24,12 @@ class StudyAssistant:
     
     def create_study_guide(self, topic, level="intermediate", focus_areas=None):
         """Create a comprehensive study guide for a given topic"""
-        prompt = PROMPTS["study_guide_prompt"].format(
+        # Support custom placeholder filter {level|title} by translating to a computed placeholder
+        prompt_template = PROMPTS["study_guide_prompt"].replace("{level|title}", "{level_title}")
+        prompt = prompt_template.format(
             topic=topic,
             level=level,
+            level_title=level.title(),
             focus_areas=focus_areas if focus_areas else 'comprehensive coverage'
         )
         try:
@@ -74,14 +77,18 @@ class StudyAssistant:
         except Exception as e:
             return f"<div class='alert alert-danger'>Error summarizing text: {str(e)}</div>"
     
-    def generate_assignment(self, assignment_name, details, output_format="Report", word_count="", reference_content=""):
+    def generate_assignment(self, assignment_name, details, output_format="Report", word_count="", reference_content="", student_name="", university="", semester="", submission_date=""):
         """Generate a custom assignment based on user requirements"""
         prompt = PROMPTS["assignment_prompt"].format(
             assignment_name=assignment_name,
             details=details,
             output_format=output_format,
             word_count=word_count if word_count else "No specific length requirement",
-            reference_content=reference_content if reference_content else "No reference files provided"
+            reference_content=reference_content if reference_content else "No reference files provided",
+            student_name=student_name,
+            university=university,
+            semester=semester,
+            submission_date=submission_date
         )
         try:
             response = self.model.generate_content(prompt)
@@ -89,6 +96,20 @@ class StudyAssistant:
         except Exception as e:
             return f"<div class='alert alert-danger'>Error generating assignment: {str(e)}</div>"
     
+    def generate_proposal(self, proposal_title, proposal_details, generation_option="auto", template_content=""):
+        """Generate a proposal based on user input or uploaded template"""
+        prompt = PROMPTS["proposal_prompt"].format(
+            proposal_title=proposal_title,
+            proposal_details=proposal_details,
+            generation_option=generation_option,
+            template_content=template_content if template_content else ""
+        )
+        try:
+            response = self.model.generate_content(prompt)
+            return response.text
+        except Exception as e:
+            return f"<div class='alert alert-danger'>Error generating proposal: {str(e)}</div>"
+
     def interactive_study_session(self):
         """Run an interactive study session"""
         print("🎓 Welcome to Study Assistant!")
